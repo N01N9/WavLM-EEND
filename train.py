@@ -30,11 +30,12 @@ import torch.nn as nn
 import torchaudio
 from torch.optim import AdamW
 from torch.optim.lr_scheduler import CosineAnnealingWarmRestarts
+from torch.utils.data import Dataset
 
 # 내부 모듈
 from model      import WavLMEENDModel
 from loss       import EENDTotalLoss
-from dataloader import DataConfig, build_dataloaders, SpeakerMap
+from dataloader import DataConfig, build_dataloaders, StreamingSpeakerMap
 
 warnings.filterwarnings("ignore", category=UserWarning)
 logging.basicConfig(
@@ -505,12 +506,16 @@ class Trainer:
         self.criterion.train()
 
         epoch_loss = 0.0
+        step_count = 0 # Added this line
         self.optimizer.zero_grad()
         t0 = time.time()
 
+        # IterableDataset 은 len() 을 지원하지 않으므로
+        # step 카운터로 직접 관리합니다.
         for step, batch in enumerate(self.loader):
             info = self._train_step(batch)
             epoch_loss += info["loss_total"]
+            step_count += 1 # Added this line
 
             # Gradient Accumulation: accum_steps 마다 optimizer step
             is_accum_step = (step + 1) % self.cfg.grad_accum_steps == 0
@@ -534,7 +539,8 @@ class Trainer:
                 if self._global_step <= self.cfg.warmup_steps:
                     self._apply_warmup()
                 else:
-                    self.scheduler.step(epoch + step / len(self.loader))
+                    # IterableDataset 이므로 global_step 기준으로 scheduler 호출
+                    self.scheduler.step(epoch + self._global_step / max(1, self.cfg.warmup_steps)) # Modified this line
 
             # 로그 출력
             if (step + 1) % self.cfg.log_interval == 0:
@@ -544,7 +550,7 @@ class Trainer:
                     if self.device.type == "cuda" else 0.0
                 )
                 logger.info(
-                    f"Epoch {epoch+1:03d} | Step {step+1:04d}/{len(self.loader)} "
+                    f"Epoch {epoch+1:03d} | Step {step+1:04d} " # Modified this line
                     f"| loss={info['loss_total']:.4f} "
                     f"| pit={info['loss_pit']:.4f} "
                     f"| arc={info['loss_arcface']:.4f} "
@@ -554,7 +560,7 @@ class Trainer:
                 )
                 t0 = time.time()
 
-        return epoch_loss / len(self.loader)
+        return epoch_loss / max(step_count, 1) # Modified this line
 
     # ── 메인 학습 루프 ──────────────────────────────────────────
     def fit(self):

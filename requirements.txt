@@ -1,0 +1,53 @@
+# ============================================================
+#  WavLM-EEND requirements
+#  Python     : 3.12 (cp312)
+#  CUDA       : 12.6
+#  PyTorch    : 2.6.0  ← Dockerfile 에서 pip 으로 별도 설치
+#  torchaudio : 2.6.0  ← Dockerfile 에서 pip 으로 별도 설치
+#
+#  ※ torch / torchaudio 는 Dockerfile 에서 --index-url 로 설치하므로
+#    여기서는 제외합니다.
+#  ※ mamba-ssm / causal-conv1d 는 pre-built wheel 로
+#    Dockerfile 에서 별도 설치하므로 여기서 제외합니다.
+#
+#  standalone 설치 시:
+#    pip install torch==2.6.0 torchaudio==2.6.0 --index-url https://download.pytorch.org/whl/cu126
+#    pip install -r requirements.txt
+# ============================================================
+
+# ── HuggingFace ─────────────────────────────────────────────
+transformers==4.47.1
+datasets==2.18.0
+huggingface_hub==0.27.1
+accelerate==1.2.1
+tokenizers==0.21.0
+
+# ── datasets 2.18.0 내부 의존성 핀 ──────────────────────────
+# datasets 2.18.0 은 dill<0.3.9 를 요구하며, 상위 버전과 비호환
+dill==0.3.8
+# datasets 2.18.0 의 fsspec 허용 범위: >=2023.1.0, <=2024.2.0
+fsspec==2024.2.0
+# datasets 2.18.0 은 multiprocess<0.70.17 를 요구
+multiprocess==0.70.16
+
+# ── Audio I/O ───────────────────────────────────────────────
+soundfile==0.12.1
+librosa==0.10.2
+audioread==3.0.1
+
+# ── Scientific ──────────────────────────────────────────────
+numpy==1.26.4
+scipy==1.13.1
+einops==0.8.0
+
+# ── 시스템 / 로깅 ────────────────────────────────────────────
+tensorboard==2.18.0
+tqdm==4.67.1
+rich==13.9.4
+omegaconf==2.3.0
+packaging==24.2
+ninja==1.11.1.1
+
+# ── F0 추출 / W&B 로깅 ───────────────────────────────────────
+praat-parselmouth==0.4.3   # F0 추출 (use_f0=True 시 필요)
+wandb==0.19.6              # W&B 로깅
