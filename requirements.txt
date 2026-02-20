@@ -34,6 +34,7 @@ multiprocess==0.70.16
 soundfile==0.12.1
 librosa==0.10.2
 audioread==3.0.1
+torchcodec==0.2.0
 
 # ── Scientific ──────────────────────────────────────────────
 numpy==1.26.4
